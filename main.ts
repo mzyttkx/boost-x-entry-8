@@ -64,11 +64,18 @@ for (const item of list) {
   checked.push({ url: item, handle, id, quotedId: QUOTED_IDS[checked.length] });
 }
 
+if (new Set(QUOTED_IDS).size !== QUOTED_IDS.length) {
+  fail('each entry post must quote a different pool post');
+}
+const ids = checked.map((post) => BigInt(post.id));
+const gapsSeconds = ids.slice(1).map((id, i) => Number((id - ids[i]) >> 22n) / 1000);
 const summary = {
   competition: COMPETITION,
   playCode: PLAY_CODE,
   handle: checked[0].handle,
   count: checked.length,
+  distinctQuoted: new Set(checked.map((post) => post.quotedId)).size,
+  postingGapsSeconds: gapsSeconds,
   posts: checked,
 };
 
@@ -80,5 +87,5 @@ writeFileSync(
 writeFileSync(join(outDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
 console.log(
   `boost-x round 8: ${summary.count} published post(s) from @${summary.handle}, ` +
-    `play code ${PLAY_CODE}`,
+    `${summary.distinctQuoted} distinct quoted pool post(s), play code ${PLAY_CODE}`,
 );
